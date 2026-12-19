@@ -59,7 +59,9 @@ stripe login
 stripe listen --forward-to http://localhost:8000/api/payments/webhook
 ```
 
-Put the `whsec_...` secret it prints into `STRIPE_WEBHOOK_SECRET`. Without this, payments succeed in Stripe but bookings stay on "Securing your booking".
+Put the `whsec_...` secret it prints into `STRIPE_WEBHOOK_SECRET` and restart the backend. If the secret doesn't match, every webhook is rejected (the log shows `Rejected Stripe webhook: invalid signature`). Bookings still complete because the backend also checks Stripe directly, but webhooks are the fast path.
+
+Every booking follows a timeline (`BOOKING_CONFIRMATION_TIMEOUT_SECONDS`, default 5 minutes): a payment or airline booking still unresolved after that fails, and any amount charged is refunded automatically. See [Booking timeline](./Flizen-Backend/README.md#booking-timeline).
 
 ### 3. Frontend
 
@@ -84,6 +86,8 @@ DUFFEL_ACCESS_TOKEN=duffel_test_...
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 FRONTEND_URL=http://localhost:3000
+BOOKING_CONFIRMATION_TIMEOUT_SECONDS=300
+BOOKING_WATCHDOG_INTERVAL_SECONDS=60
 ```
 
 ### Frontend: `Flizen-Frontend/.env.local`
